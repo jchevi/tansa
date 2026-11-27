@@ -29,6 +29,6 @@ The approved v0.1 screens from the TANSA Mockups MVP canvas (approved 2026-10-29
 Only the ticket that changes a design does this, so its plan compares against the new images.
 
 1. Export the changed artboards' sources from the canvas into `source/`, with the same file names.
-2. Render each screen state in Chromium with Playwright: a 1440 × 960 viewport, light theme, `reducedMotion: 'reduce'` (so the background is drawn complete), the same font families from Fontsource, and a full-page screenshot.
+2. In the canvas environment (the sources do not run outside it), render each screen state in Chromium with Playwright: a 1440 × 960 viewport, light theme, `reducedMotion: 'reduce'` (so the background is drawn complete), the same font families from Fontsource, and a full-page screenshot.
 3. Save each PNG over the old one with the same name. Add or remove rows in the Screens table if a screen state is added or removed.
 4. Commit the images and sources in that ticket. A design difference the owner approves goes into Mockup departures, never into a screenshot.
