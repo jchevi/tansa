@@ -29,10 +29,10 @@ describe('workflow docs', () => {
   // The one place the start-of-chat Steps section is read [TAN-111].
   const stepLines = () => lines(section(startOfChat(), 'Steps'))
   // The Process row of one ticket on one date, so a same-date row above it is never
-  // picked instead [TAN-113].
+  // picked instead [TAN-113]. `has` tells apart two rows of one ticket on one date [TAN-92].
   const processRows = () => lines(section(decisions, 'Process'))
-  const processRow = (key: string, date: string, rows: string[] = processRows()) =>
-    rows.find((l) => l.startsWith(`| ${date} |`) && l.includes(`(${key})`))
+  const processRow = (key: string, date: string, rows: string[] = processRows(), has = '') =>
+    rows.find((l) => l.startsWith(`| ${date} |`) && l.includes(`(${key})`) && l.includes(has))
   const step = (n: number) => {
     const line = stepLines().find((l) => l.startsWith(`${String(n)}. `))
     expect(line, `step ${String(n)}`).toBeDefined()
@@ -226,11 +226,22 @@ describe('workflow docs', () => {
     expect(headings.some((h) => h.startsWith(`## ${name}`))).toBe(true)
   })
 
-  // The mockup is the reference: the plan quotes it in a Mockup check, every difference is
-  // an owner decision, and approved ones are tracked in a register until corrected [TAN-88].
+  // The mockup is the reference: the plan compares against its image in a Mockup check,
+  // every difference is an owner decision, and approved ones are tracked in a register
+  // until corrected [TAN-88, TAN-92].
   describe('mockup rule', () => {
     const howToWork = section(claude, 'How to work')
     const reviewer = read('.claude/agents/plan-fidelity-reviewer.md')
+    // A numbered reviewer check's own line and its indented sub-lines, so a check split
+    // into sub-lines is still read whole [TAN-92].
+    const reviewerCheck = (n: number, text: string = reviewer): string[] => {
+      const all = lines(text)
+      const start = all.findIndex((l) => l.startsWith(`${String(n)}. `))
+      expect(start, `check ${String(n)}`).toBeGreaterThan(-1)
+      const rest = all.slice(start + 1)
+      const end = rest.findIndex((l) => !/^\s+\S/.test(l))
+      return all.slice(start, start + 1 + (end === -1 ? rest.length : end))
+    }
     const skill = read('.claude/skills/review-loop/SKILL.md')
     const register = () => section(decisions, 'Mockup departures')
     const header = '| Date | Ticket | Mockup | Mockup shows | Built | Kind | Corrected in |'
@@ -246,6 +257,23 @@ describe('workflow docs', () => {
         .slice(1, -1)
         .split('|')
         .map((cell) => cell.trim())
+    // The register checks, shared so a fixture can prove each one fails [TAN-88, TAN-92].
+    const expectWellFormed = (row: string) => {
+      const [date, ticket, mockup, shows, built, kind, corrected] = cells(row)
+      expect(cells(row), row).toHaveLength(7)
+      expect(date, row).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(ticket, row).toMatch(/^TAN-\d+$/)
+      expect(mockup, row).not.toBe('')
+      expect(shows, row).not.toBe('')
+      expect(built, row).not.toBe('')
+      expect(kind, row).toMatch(/^(permanent|temporary until TAN-\d+)$/)
+      expect(corrected, row).toMatch(/^(|TAN-\d+ on \d{4}-\d{2}-\d{2})$/)
+      if (kind === 'permanent') expect(corrected, row).toBe('')
+    }
+    // The 13 departures backfilled by TAN-88 (Process row of 2026-11-24).
+    const expectBackfilled = (table: string[]) => {
+      expect(table.length).toBeGreaterThanOrEqual(13)
+    }
 
     it('@TAN-88 How to work step 2 makes the mockup the reference and requires a Mockup check', () => {
       const block = stepBlock(2, howToWork).join('\n')
@@ -261,8 +289,8 @@ describe('workflow docs', () => {
     })
 
     it('@TAN-88 the plan-fidelity reviewer checks every mockup departure is an owner decision', () => {
-      const check = lines(reviewer).find((l) => l.startsWith('8. **Mockup**:'))
-      expect(check).toBeDefined()
+      const check = reviewerCheck(8).join('\n')
+      expect(check.startsWith('8. **Mockup**:')).toBe(true)
       for (const text of [
         'Mockup check',
         'decisions presented to the owner',
@@ -279,24 +307,13 @@ describe('workflow docs', () => {
     })
 
     it('@TAN-88 the Mockup departures table has its columns and says how a row is corrected', () => {
-      expect(rows().length).toBeGreaterThanOrEqual(13)
+      expectBackfilled(rows())
       expect(register()).toContain('fills in Corrected in')
       expect(register()).toContain('adds its own row to Design')
     })
 
     it('@TAN-88 every departure row is well formed', () => {
-      for (const row of rows()) {
-        const [date, ticket, mockup, shows, built, kind, corrected] = cells(row)
-        expect(cells(row), row).toHaveLength(7)
-        expect(date, row).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-        expect(ticket, row).toMatch(/^TAN-\d+$/)
-        expect(mockup, row).not.toBe('')
-        expect(shows, row).not.toBe('')
-        expect(built, row).not.toBe('')
-        expect(kind, row).toMatch(/^(permanent|temporary until TAN-\d+)$/)
-        expect(corrected, row).toMatch(/^(|TAN-\d+ on \d{4}-\d{2}-\d{2})$/)
-        if (kind === 'permanent') expect(corrected, row).toBe('')
-      }
+      for (const row of rows()) expectWellFormed(row)
     })
 
     it("@TAN-88 TAN-21's header departure is tracked until TAN-86 corrects it", () => {
@@ -365,7 +382,8 @@ describe('workflow docs', () => {
       })
 
       it('@TAN-90 the plan-fidelity reviewer opens the images the plan names', () => {
-        const check = lines(reviewer).find((l) => l.startsWith('8. **Mockup**:'))
+        const check = reviewerCheck(8).join('\n')
+        expect(check.startsWith('8. **Mockup**:')).toBe(true)
         for (const text of [
           'Open with Read every image in `docs/mockups/`',
           'visible difference',
