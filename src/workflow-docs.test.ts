@@ -352,11 +352,6 @@ describe('workflow docs', () => {
       all[index] = value
       return `| ${all.join(' | ')} |`
     }
-    const tan86Row = () => {
-      const row = rows().find((r) => cells(r)[5] === 'temporary until TAN-86')
-      expect(row).toBeDefined()
-      return row ?? ''
-    }
     const mockupCheckLine = () =>
       stepBlock(2, howToWork).find((l) => l.startsWith('   - **Mockup check:**')) ?? ''
 
@@ -420,6 +415,7 @@ describe('workflow docs', () => {
     })
 
     it('@TAN-92 a malformed date or a missing backfilled row fails the register checks', () => {
+      // The real rows first, so a fixture that throws is known to differ only in its bad cell.
       for (const row of rows()) expectWellFormed(row)
       expectBackfilled(rows())
       const first = rows()[0] ?? ''
@@ -433,7 +429,8 @@ describe('workflow docs', () => {
 
     it('@TAN-92 a corrected temporary departure names its ticket and a later date', () => {
       for (const row of rows()) expectCorrectionMatches(row)
-      const row = tan86Row()
+      const row = rows().find((r) => cells(r)[5] === 'temporary until TAN-86') ?? ''
+      expect(row).not.toBe('')
       expectCorrectionMatches(withCell(row, 6, 'TAN-86 on 2026-12-01'))
       expectCorrectionMatches(withCell(row, 6, 'TAN-86 on 2026-11-24'))
       for (const bad of ['TAN-87 on 2026-12-01', 'TAN-860 on 2026-12-01', 'TAN-86 on 2026-11-20']) {
@@ -447,9 +444,7 @@ describe('workflow docs', () => {
       const row = processRow('TAN-92', '2026-11-28', undefined, 'MCP')
       expect(row).toBeDefined()
       for (const text of ['History', 'Figma', 'TAN-93']) expect(row).toContain(text)
-      expect(row?.includes('adopt') === true || row?.includes('`docs/mockups/`') === true).toBe(
-        true,
-      )
+      expect(row).toMatch(/adopt|`docs\/mockups\/`/)
       expect(row).not.toContain('fixed in its PR')
       const why = row?.split(' | ').at(-1) ?? ''
       expect(why.replace(/\|\s*$/, '').trim()).not.toBe('')
@@ -481,6 +476,8 @@ describe('workflow docs', () => {
       const readme = () => read('docs/mockups/README.md')
       // Bytes, not utf8: decoding would corrupt the PNG header.
       const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+      // The IHDR height, right after the width at byte 16 [TAN-92].
+      const pngHeight = (state: string) => readBytes(`docs/mockups/${state}.png`).readUInt32BE(20)
 
       it('@TAN-90 docs/mockups has one PNG per v0.1 screen state and the screen sources', () => {
         for (const state of states) {
@@ -498,8 +495,8 @@ describe('workflow docs', () => {
       })
 
       it('@TAN-90 the Mockup check compares the plan against the images', () => {
-        const line = stepBlock(2, howToWork).find((l) => l.startsWith('   - **Mockup check:**'))
-        expect(line).toBeDefined()
+        const line = mockupCheckLine()
+        expect(line).not.toBe('')
         for (const text of [
           '`docs/mockups/<state>.png`',
           'compares the plan against it',
@@ -561,9 +558,7 @@ describe('workflow docs', () => {
         }
         for (const state of states) {
           const exception = exceptions.find(({ prefix }) => state.startsWith(prefix))
-          expect(readBytes(`docs/mockups/${state}.png`).readUInt32BE(20), state).toBe(
-            exception?.height ?? fallback,
-          )
+          expect(pngHeight(state), state).toBe(exception?.height ?? fallback)
         }
       })
 
