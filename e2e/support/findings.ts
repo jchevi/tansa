@@ -30,7 +30,8 @@ export const filterPill = (page: Page, name: 'All' | 'Note' | 'Bug' | 'Issue') =
 export const saveButton = (page: Page) =>
   page.getByRole('button', { name: 'Save finding', exact: true })
 
-export const findingsList = (page: Page) => page.getByRole('list', { name: 'Findings', exact: true })
+export const findingsList = (page: Page) =>
+  page.getByRole('list', { name: 'Findings', exact: true })
 
 export const findings = (page: Page) => findingsList(page).getByRole('listitem')
 
@@ -76,19 +77,24 @@ export async function releaseNotesWrites(page: Page): Promise<void> {
 
 // Makes every IndexedDB add throw, as a full disk or a broken store would. Call it after
 // seeding: the seed helper adds records too [TAN-24].
+// The original is kept as a property descriptor, so it is never pulled off its prototype.
 export async function breakAdds(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const saved = window as unknown as { tansaAdd?: typeof IDBObjectStore.prototype.add }
-    saved.tansaAdd = IDBObjectStore.prototype.add
-    IDBObjectStore.prototype.add = function add() {
-      throw new DOMException('The finding could not be stored', 'UnknownError')
-    }
+    const saved = window as unknown as { tansaAdd?: PropertyDescriptor }
+    saved.tansaAdd = Object.getOwnPropertyDescriptor(IDBObjectStore.prototype, 'add')
+    Object.defineProperty(IDBObjectStore.prototype, 'add', {
+      configurable: true,
+      writable: true,
+      value: () => {
+        throw new DOMException('The finding could not be stored', 'UnknownError')
+      },
+    })
   })
 }
 
 export async function restoreAdds(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const saved = window as unknown as { tansaAdd?: typeof IDBObjectStore.prototype.add }
-    if (saved.tansaAdd) IDBObjectStore.prototype.add = saved.tansaAdd
+    const saved = window as unknown as { tansaAdd?: PropertyDescriptor }
+    if (saved.tansaAdd) Object.defineProperty(IDBObjectStore.prototype, 'add', saved.tansaAdd)
   })
 }

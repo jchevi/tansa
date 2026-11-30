@@ -64,7 +64,9 @@ export function FindingList({ notes, segments }: FindingListProps) {
                   {t(tagLabels[note.tag])}
                 </span>
                 <div className="finding-body">
-                  <p className={note.tag === 'bug' ? 'finding-text finding-bubble' : 'finding-text'}>
+                  <p
+                    className={note.tag === 'bug' ? 'finding-text finding-bubble' : 'finding-text'}
+                  >
                     {note.text}
                   </p>
                   <p className="finding-meta">

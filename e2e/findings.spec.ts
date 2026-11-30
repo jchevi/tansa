@@ -122,8 +122,11 @@ test.describe('Enter saves, Shift+Enter adds a line', () => {
     const time = findings(page).first().locator('time')
     await expect(time).toHaveText('+12:30')
     await expect(time).toHaveAttribute('datetime', new Date(T).toISOString())
-    const text = await findings(page).first().locator('.finding-text').innerText()
-    expect(text).toBe('first\nsecond')
+    // innerText keeps the line break as shown; toHaveText would collapse it.
+    await expect(findings(page).first().locator('.finding-text')).toHaveJSProperty(
+      'innerText',
+      'first\nsecond',
+    )
 
     await expect(noteInput(page)).toHaveValue('')
     await expect(noteInput(page)).toBeFocused()
@@ -199,9 +202,9 @@ test.describe('Default tag', () => {
     await noteInput(page).fill('Totals round to two decimals')
     await noteInput(page).press('Enter')
 
-    await expect.poll(async () => (await storedNotes(page)).map((note) => note.tag)).toEqual([
-      'note',
-    ])
+    await expect
+      .poll(async () => (await storedNotes(page)).map((note) => note.tag))
+      .toEqual(['note'])
     await expect(findings(page).first()).toContainText('Note')
 
     await tagPill(page, 'Bug').click()
@@ -226,10 +229,9 @@ test.describe('Default tag', () => {
     await page.keyboard.type('Total ignores the second code')
     await page.keyboard.press('Enter')
 
-    await expect.poll(async () => (await storedNotes(page)).map((note) => note.tag)).toEqual([
-      'bug',
-      'bug',
-    ])
+    await expect
+      .poll(async () => (await storedNotes(page)).map((note) => note.tag))
+      .toEqual(['bug', 'bug'])
   })
 })
 
@@ -280,7 +282,9 @@ test.describe('Bugs are numbered per session', () => {
       status: 'debrief',
       explore: 'the wishlist',
       createdAt: T - 3 * 60 * MINUTE,
-      segments: [{ state: 'running', startedAt: T - 3 * 60 * MINUTE, endedAt: T - 2 * 60 * MINUTE }],
+      segments: [
+        { state: 'running', startedAt: T - 3 * 60 * MINUTE, endedAt: T - 2 * 60 * MINUTE },
+      ],
       notes: [
         { tag: 'bug', text: 'Wishlist loses items', createdAt: T - 170 * MINUTE },
         { tag: 'bug', text: 'Wishlist count is wrong', createdAt: T - 160 * MINUTE },
