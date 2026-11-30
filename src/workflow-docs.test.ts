@@ -29,10 +29,10 @@ describe('workflow docs', () => {
   // The one place the start-of-chat Steps section is read [TAN-111].
   const stepLines = () => lines(section(startOfChat(), 'Steps'))
   // The Process row of one ticket on one date, so a same-date row above it is never
-  // picked instead [TAN-113].
+  // picked instead [TAN-113]. `has` tells apart two rows of one ticket on one date [TAN-92].
   const processRows = () => lines(section(decisions, 'Process'))
-  const processRow = (key: string, date: string, rows: string[] = processRows()) =>
-    rows.find((l) => l.startsWith(`| ${date} |`) && l.includes(`(${key})`))
+  const processRow = (key: string, date: string, rows: string[] = processRows(), has = '') =>
+    rows.find((l) => l.startsWith(`| ${date} |`) && l.includes(`(${key})`) && l.includes(has))
   const step = (n: number) => {
     const line = stepLines().find((l) => l.startsWith(`${String(n)}. `))
     expect(line, `step ${String(n)}`).toBeDefined()
@@ -226,11 +226,22 @@ describe('workflow docs', () => {
     expect(headings.some((h) => h.startsWith(`## ${name}`))).toBe(true)
   })
 
-  // The mockup is the reference: the plan quotes it in a Mockup check, every difference is
-  // an owner decision, and approved ones are tracked in a register until corrected [TAN-88].
+  // The mockup is the reference: the plan compares against its image in a Mockup check,
+  // every difference is an owner decision, and approved ones are tracked in a register
+  // until corrected [TAN-88, TAN-92].
   describe('mockup rule', () => {
     const howToWork = section(claude, 'How to work')
     const reviewer = read('.claude/agents/plan-fidelity-reviewer.md')
+    // A numbered reviewer check's own line and its indented sub-lines, so a check split
+    // into sub-lines is still read whole [TAN-92].
+    const reviewerCheck = (n: number, text: string = reviewer): string[] => {
+      const all = lines(text)
+      const start = all.findIndex((l) => l.startsWith(`${String(n)}. `))
+      expect(start, `check ${String(n)}`).toBeGreaterThan(-1)
+      const rest = all.slice(start + 1)
+      const end = rest.findIndex((l) => !/^\s+\S/.test(l))
+      return all.slice(start, start + 1 + (end === -1 ? rest.length : end))
+    }
     const skill = read('.claude/skills/review-loop/SKILL.md')
     const register = () => section(decisions, 'Mockup departures')
     const header = '| Date | Ticket | Mockup | Mockup shows | Built | Kind | Corrected in |'
@@ -246,6 +257,23 @@ describe('workflow docs', () => {
         .slice(1, -1)
         .split('|')
         .map((cell) => cell.trim())
+    // The register checks, shared so a fixture can prove each one fails [TAN-88, TAN-92].
+    const expectWellFormed = (row: string) => {
+      const [date, ticket, mockup, shows, built, kind, corrected] = cells(row)
+      expect(cells(row), row).toHaveLength(7)
+      expect(date, row).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(ticket, row).toMatch(/^TAN-\d+$/)
+      expect(mockup, row).not.toBe('')
+      expect(shows, row).not.toBe('')
+      expect(built, row).not.toBe('')
+      expect(kind, row).toMatch(/^(permanent|temporary until TAN-\d+)$/)
+      expect(corrected, row).toMatch(/^(|TAN-\d+ on \d{4}-\d{2}-\d{2})$/)
+      if (kind === 'permanent') expect(corrected, row).toBe('')
+    }
+    // The 13 departures backfilled by TAN-88 (Process row of 2026-11-24).
+    const expectBackfilled = (table: string[]) => {
+      expect(table.length).toBeGreaterThanOrEqual(13)
+    }
 
     it('@TAN-88 How to work step 2 makes the mockup the reference and requires a Mockup check', () => {
       const block = stepBlock(2, howToWork).join('\n')
@@ -261,8 +289,8 @@ describe('workflow docs', () => {
     })
 
     it('@TAN-88 the plan-fidelity reviewer checks every mockup departure is an owner decision', () => {
-      const check = lines(reviewer).find((l) => l.startsWith('8. **Mockup**:'))
-      expect(check).toBeDefined()
+      const check = reviewerCheck(8).join('\n')
+      expect(check.startsWith('8. **Mockup**:')).toBe(true)
       for (const text of [
         'Mockup check',
         'decisions presented to the owner',
@@ -279,24 +307,13 @@ describe('workflow docs', () => {
     })
 
     it('@TAN-88 the Mockup departures table has its columns and says how a row is corrected', () => {
-      expect(rows().length).toBeGreaterThanOrEqual(13)
+      expectBackfilled(rows())
       expect(register()).toContain('fills in Corrected in')
       expect(register()).toContain('adds its own row to Design')
     })
 
     it('@TAN-88 every departure row is well formed', () => {
-      for (const row of rows()) {
-        const [date, ticket, mockup, shows, built, kind, corrected] = cells(row)
-        expect(cells(row), row).toHaveLength(7)
-        expect(date, row).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-        expect(ticket, row).toMatch(/^TAN-\d+$/)
-        expect(mockup, row).not.toBe('')
-        expect(shows, row).not.toBe('')
-        expect(built, row).not.toBe('')
-        expect(kind, row).toMatch(/^(permanent|temporary until TAN-\d+)$/)
-        expect(corrected, row).toMatch(/^(|TAN-\d+ on \d{4}-\d{2}-\d{2})$/)
-        if (kind === 'permanent') expect(corrected, row).toBe('')
-      }
+      for (const row of rows()) expectWellFormed(row)
     })
 
     it("@TAN-88 TAN-21's header departure is tracked until TAN-86 corrects it", () => {
@@ -318,6 +335,130 @@ describe('workflow docs', () => {
       expect(why).toContain('TAN-86')
     })
 
+    // A corrected temporary departure is corrected by the ticket its Kind names, on or
+    // after the date the departure was recorded [TAN-92].
+    const expectCorrectionMatches = (row: string) => {
+      const [date = '', , , , , kind = '', corrected = ''] = cells(row)
+      const until = /^temporary until (TAN-\d+)$/.exec(kind)?.[1]
+      if (until === undefined || corrected === '') return
+      const match = /^(TAN-\d+) on (\d{4}-\d{2}-\d{2})$/.exec(corrected)
+      expect(match, row).not.toBeNull()
+      expect(match?.[1], row).toBe(until)
+      expect((match?.[2] ?? '') >= date, `${row}: corrected before ${date}`).toBe(true)
+    }
+    // A real row with one cell replaced, so only that cell can make the check fail.
+    const withCell = (row: string, index: number, value: string) => {
+      const all = cells(row)
+      all[index] = value
+      return `| ${all.join(' | ')} |`
+    }
+    const mockupCheckLine = () =>
+      stepBlock(2, howToWork).find((l) => l.startsWith('   - **Mockup check:**')) ?? ''
+
+    it('@TAN-92 check 8 names the image and compares the plan against it', () => {
+      const check = reviewerCheck(8).join('\n')
+      expect(check.startsWith('8. **Mockup**:')).toBe(true)
+      for (const text of [
+        'names the image in `docs/mockups/` of each screen state the ticket touches',
+        'compares the plan against it',
+        'a table with, for each element the ticket touches, what the mockup shows and what the plan builds',
+        'as for an exact value',
+        'a difference that appears anywhere else in the plan (design notes, markup) but is missing from those decisions is a **major**',
+      ]) {
+        expect(check).toContain(text)
+      }
+      expect(check).not.toContain('quotes what the mockup shows')
+      expect(check).not.toContain('as for a quoted value')
+    })
+
+    it('@TAN-92 check 8 is read with its sub-lines', () => {
+      const wanted = ['8. **Mockup**: a', '   - sub']
+      expect(reviewerCheck(8, [...wanted, '9. **Next**: b'].join('\n'))).toEqual(wanted)
+      expect(reviewerCheck(8, [...wanted, '', '## How to work'].join('\n'))).toEqual(wanted)
+    })
+
+    it('@TAN-92 the TAN-88 Process row points to the TAN-90 row', () => {
+      expect(processRow('TAN-88', '2026-11-24')).toMatch(
+        /^\| 2026-11-24 \| \*\(Superseded in part by the TAN-90 row below/,
+      )
+    })
+
+    it('@TAN-92 the Mockup departures register compares against the images and quotes the header timer', () => {
+      expect(register()).toContain('compares against its image in a Mockup check')
+      expect(register()).toContain('`docs/mockups/`')
+      expect(register()).not.toContain('quotes it in a Mockup check')
+      const timer = rows()
+        .map(cells)
+        .find(
+          ([date, ticket, , , built]) =>
+            date === '2026-11-23' && ticket === 'TAN-21' && built?.includes('every screen'),
+        )
+      expect(timer?.[3]).toContain('End session →')
+      expect(timer?.[3]).toContain('no timer pill in the header')
+    })
+
+    it('@TAN-92 the old canvas wording is gone', () => {
+      const texts = {
+        'Mockup check line': mockupCheckLine(),
+        'check 8': reviewerCheck(8).join('\n'),
+        'review-loop Plan phase': section(skill, 'Plan phase'),
+      }
+      for (const [name, text] of Object.entries(texts)) {
+        expect(text, name).not.toBe('')
+        expect(text, name).not.toContain('cannot open the canvas')
+        expect(text, name).not.toContain('quoted from the canvas')
+      }
+    })
+
+    it('@TAN-92 the review-loop plan phase says plan-fidelity-reviewer opens the images', () => {
+      expect(section(skill, 'Plan phase')).toContain('`plan-fidelity-reviewer` opens them')
+    })
+
+    it('@TAN-92 a malformed date or a missing backfilled row fails the register checks', () => {
+      // The real rows first, so a fixture that throws is known to differ only in its bad cell.
+      for (const row of rows()) expectWellFormed(row)
+      expectBackfilled(rows())
+      const first = rows()[0] ?? ''
+      expect(() => {
+        expectWellFormed(withCell(first, 0, '2026-11-3'))
+      }).toThrow(/2026-11-3/)
+      expect(() => {
+        expectBackfilled(rows().slice(0, 12))
+      }).toThrow()
+    })
+
+    it('@TAN-92 a corrected temporary departure names its ticket and a later date', () => {
+      for (const row of rows()) expectCorrectionMatches(row)
+      const row = rows().find((r) => cells(r)[5] === 'temporary until TAN-86') ?? ''
+      expect(row).not.toBe('')
+      expectCorrectionMatches(withCell(row, 6, 'TAN-86 on 2026-12-01'))
+      expectCorrectionMatches(withCell(row, 6, 'TAN-86 on 2026-11-24'))
+      for (const bad of ['TAN-87 on 2026-12-01', 'TAN-860 on 2026-12-01', 'TAN-86 on 2026-11-20']) {
+        expect(() => {
+          expectCorrectionMatches(withCell(row, 6, bad))
+        }, bad).toThrow()
+      }
+    })
+
+    it('@TAN-92 a Process row records the Figma decision', () => {
+      const row = processRow('TAN-92', '2026-11-28', undefined, 'MCP')
+      expect(row).toBeDefined()
+      for (const text of ['History', 'Figma', 'TAN-93']) expect(row).toContain(text)
+      expect(row).toMatch(/adopt|`docs\/mockups\/`/)
+      expect(row).not.toContain('fixed in its PR')
+      const why = row?.split(' | ').at(-1) ?? ''
+      expect(why.replace(/\|\s*$/, '').trim()).not.toBe('')
+      expect(why).toContain('Starter')
+    })
+
+    it('@TAN-92 a Process row records the in-PR review rule', () => {
+      const row = processRow('TAN-92', '2026-11-28', undefined, 'fixed in its PR')
+      expect(row).toBeDefined()
+      expect(row).toContain('TAN-93')
+      expect(row).not.toContain('MCP')
+      expect(processRow('TAN-113', '2026-11-27')).toContain('Extended by the TAN-92 row below')
+    })
+
     // The plan compares against an image of the whole screen, not only the markup its
     // author chose to quote; a screen with no image waits for its design [TAN-90].
     describe('mockup images', () => {
@@ -335,6 +476,8 @@ describe('workflow docs', () => {
       const readme = () => read('docs/mockups/README.md')
       // Bytes, not utf8: decoding would corrupt the PNG header.
       const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+      // The IHDR height, right after the width at byte 16 [TAN-92].
+      const pngHeight = (state: string) => readBytes(`docs/mockups/${state}.png`).readUInt32BE(20)
 
       it('@TAN-90 docs/mockups has one PNG per v0.1 screen state and the screen sources', () => {
         for (const state of states) {
@@ -352,8 +495,8 @@ describe('workflow docs', () => {
       })
 
       it('@TAN-90 the Mockup check compares the plan against the images', () => {
-        const line = stepBlock(2, howToWork).find((l) => l.startsWith('   - **Mockup check:**'))
-        expect(line).toBeDefined()
+        const line = mockupCheckLine()
+        expect(line).not.toBe('')
         for (const text of [
           '`docs/mockups/<state>.png`',
           'compares the plan against it',
@@ -365,7 +508,8 @@ describe('workflow docs', () => {
       })
 
       it('@TAN-90 the plan-fidelity reviewer opens the images the plan names', () => {
-        const check = lines(reviewer).find((l) => l.startsWith('8. **Mockup**:'))
+        const check = reviewerCheck(8).join('\n')
+        expect(check.startsWith('8. **Mockup**:')).toBe(true)
         for (const text of [
           'Open with Read every image in `docs/mockups/`',
           'visible difference',
@@ -391,6 +535,43 @@ describe('workflow docs', () => {
           expect(regenerate).toContain(text)
         }
         expect(readme()).toContain('Mockup departures table of `docs/decisions.md`')
+      })
+
+      it('@TAN-92 each PNG height matches the README', () => {
+        const sentence = /(\d+) tall, or the full page when the screen is taller \(([^)]+)\)/.exec(
+          readme(),
+        )
+        expect(
+          sentence,
+          'README: "<n> tall, or the full page when the screen is taller (…)"',
+        ).not.toBeNull()
+        const fallback = Number(sentence?.[1])
+        const exceptions = (sentence?.[2] ?? '').split(', ').map((pair) => {
+          const [, name = '', height = ''] = /^(.+) (\d+)$/.exec(pair) ?? []
+          return { prefix: name.toLowerCase().replaceAll(' ', '-'), height: Number(height) }
+        })
+        for (const { prefix } of exceptions) {
+          expect(
+            states.some((s) => s.startsWith(prefix)),
+            `exception ${prefix}`,
+          ).toBe(true)
+        }
+        for (const state of states) {
+          const exception = exceptions.find(({ prefix }) => state.startsWith(prefix))
+          expect(pngHeight(state), state).toBe(exception?.height ?? fallback)
+        }
+      })
+
+      it('@TAN-92 the README says departures are listed only in the register', () => {
+        expect(readme()).toContain(
+          'listed only in the Mockup departures table of `docs/decisions.md`',
+        )
+      })
+
+      it('@TAN-92 the README renders the screenshots in the canvas environment', () => {
+        expect(section(readme(), 'How to regenerate the screenshots')).toContain(
+          'In the canvas environment',
+        )
       })
 
       it('@TAN-90 a Process row explains the mockup images', () => {
