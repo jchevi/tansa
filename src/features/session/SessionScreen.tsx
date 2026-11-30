@@ -41,10 +41,16 @@ export function SessionScreen({ inProgress }: { inProgress: SessionInProgress | 
 
 // The findings list and the composer under the charter [TAN-24].
 function SessionFindings({ inProgress }: { inProgress: SessionInProgress }) {
+  const { t } = useTranslation()
   const db = useDb()
-  const { notes, reload } = useFindings(db, inProgress.session.id)
+  const { notes, failed, reload } = useFindings(db, inProgress.session.id)
   return (
     <>
+      {failed && (
+        <p role="alert" className="finding-error">
+          {t('findings.loadFailed')}
+        </p>
+      )}
       <FindingList notes={notes} segments={inProgress.segments} />
       <FindingComposer db={db} sessionId={inProgress.session.id} onSaved={reload} />
     </>

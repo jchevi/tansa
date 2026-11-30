@@ -1,16 +1,16 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Note, TimeSegment } from '../../data'
-import { formatElapsed } from '../timer/elapsed'
+import { elapsedAt, formatElapsed } from '../timer/elapsed'
 import {
   bugNumbers,
-  elapsedAt,
   formatBugNumber,
   matchesFilter,
   tagLabels,
   tags,
   type FindingFilter,
 } from './findings'
+import { PillRadio } from './PillRadio'
 
 interface FindingListProps {
   notes: readonly Note[]
@@ -37,19 +37,17 @@ export function FindingList({ notes, segments }: FindingListProps) {
       <fieldset className="finding-filter">
         <legend className="finding-filter-legend">{t('findings.show')}</legend>
         {filters.map((value) => (
-          <label key={value} className={`finding-pill finding-pill-${value} finding-pill-on-page`}>
-            <input
-              type="radio"
-              className="finding-pill-input"
-              name={filterName}
-              value={value}
-              checked={filter === value}
-              onChange={() => {
-                setFilter(value)
-              }}
-            />
-            {value === 'all' ? t('findings.all') : t(tagLabels[value])}
-          </label>
+          <PillRadio
+            key={value}
+            name={filterName}
+            value={value}
+            label={value === 'all' ? t('findings.all') : t(tagLabels[value])}
+            checked={filter === value}
+            onSelect={() => {
+              setFilter(value)
+            }}
+            className={`finding-pill-${value} finding-pill-on-page`}
+          />
         ))}
       </fieldset>
       {shown.length === 0 ? (

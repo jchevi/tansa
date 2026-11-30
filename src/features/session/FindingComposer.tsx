@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { createNote, type NoteTag, type TansaDb } from '../../data'
 import { isTypingTarget, tagLabels, tags } from './findings'
+import { PillRadio } from './PillRadio'
 
 interface FindingComposerProps {
   db: TansaDb
@@ -22,6 +23,8 @@ export function FindingComposer({ db, sessionId, onSaved }: FindingComposerProps
   const inputRef = useRef<HTMLTextAreaElement>(null)
   // A ref, not state: two Enters in one frame both see the same state, but not the ref.
   const saving = useRef(false)
+  // True from the N that focused the input until that key is released.
+  const nOpenedInput = useRef(false)
   const [text, setText] = useState('')
   const [tag, setTag] = useState<NoteTag>('note')
   const [failed, setFailed] = useState(false)
@@ -38,21 +41,35 @@ export function FindingComposer({ db, sessionId, onSaved }: FindingComposerProps
         }
         return
       }
+      if (event.key.toLowerCase() !== 'n') return
+      // Holding the N that opened the input sends repeats to the input itself: they must
+      // not type "nnn" there.
+      if (event.repeat && nOpenedInput.current) {
+        event.preventDefault()
+        return
+      }
       const target = event.target instanceof HTMLElement ? event.target : null
-      if (event.key.toLowerCase() === 'n' && !isTypingTarget(target)) {
+      if (!isTypingTarget(target)) {
         // Without this, the n would be typed into the input it just focused.
         event.preventDefault()
+        nOpenedInput.current = true
         inputRef.current?.focus()
       }
     }
+    function onKeyUp(event: globalThis.KeyboardEvent) {
+      if (event.key.toLowerCase() === 'n') nOpenedInput.current = false
+    }
     document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('keyup', onKeyUp)
     return () => {
       document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('keyup', onKeyUp)
     }
   }, [])
 
   async function save() {
-    const trimmed = text.trim()
+    const typed = text
+    const trimmed = typed.trim()
     if (trimmed === '' || saving.current) return
     saving.current = true
     try {
@@ -65,7 +82,10 @@ export function FindingComposer({ db, sessionId, onSaved }: FindingComposerProps
       saving.current = false
     }
     setFailed(false)
-    setText('')
+    // Remove only what was saved: anything typed while the write ran stays.
+    setText((current) =>
+      current.startsWith(typed) ? current.slice(typed.length).trimStart() : current,
+    )
     inputRef.current?.focus()
     onSaved()
   }
@@ -105,20 +125,18 @@ export function FindingComposer({ db, sessionId, onSaved }: FindingComposerProps
         <fieldset className="finding-tags">
           <legend className="visually-hidden">{t('findings.type')}</legend>
           {tags.map((value, index) => (
-            <label key={value} className={`finding-pill finding-pill-${value}`}>
-              <input
-                type="radio"
-                className="finding-pill-input"
-                name={tagName}
-                value={value}
-                checked={tag === value}
-                aria-keyshortcuts={`Alt+${String(index + 1)}`}
-                onChange={() => {
-                  setTag(value)
-                }}
-              />
-              {t(tagLabels[value])}
-            </label>
+            <PillRadio
+              key={value}
+              name={tagName}
+              value={value}
+              label={t(tagLabels[value])}
+              checked={tag === value}
+              onSelect={() => {
+                setTag(value)
+              }}
+              className={`finding-pill-${value}`}
+              keyShortcut={`Alt+${String(index + 1)}`}
+            />
           ))}
         </fieldset>
         <span className="finding-hint">

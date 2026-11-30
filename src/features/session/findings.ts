@@ -1,4 +1,4 @@
-import type { Note, NoteTag, TimeSegment } from '../../data'
+import type { Note, NoteTag } from '../../data'
 
 export type FindingFilter = NoteTag | 'all'
 
@@ -6,21 +6,6 @@ export const tags: readonly NoteTag[] = ['note', 'bug', 'issue']
 
 // SBTM terms, never translated: the keys hold the same word in every language.
 export const tagLabels = { note: 'sbtm.note', bug: 'sbtm.bug', issue: 'sbtm.issue' } as const
-
-// Session time at an instant: the running segments' time up to `at`, paused time left out.
-// A finding's session-relative time is derived this way from its stored createdAt and the
-// stored segments, so it needs no field of its own and a reload never changes it (spec R3;
-// time is the sum of stored segments) [TAN-24]. Unlike elapsedMs, a segment that starts
-// after `at` counts nothing, and a closed one counts only up to `at`.
-export function elapsedAt(segments: readonly TimeSegment[], at: number): number {
-  let total = 0
-  for (const segment of segments) {
-    if (segment.state !== 'running') continue
-    const end = Math.min(segment.endedAt ?? at, at)
-    total += Math.max(0, end - segment.startedAt)
-  }
-  return total
-}
 
 // Each Bug's number within its session, by time: the first Bug is 1. Derived, not stored;
 // ties in createdAt keep the input order, which is listNotes' (createdAt, then id) [TAN-24].

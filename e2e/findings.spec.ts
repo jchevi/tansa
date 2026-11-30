@@ -409,6 +409,59 @@ test.describe('Saving', () => {
     await expect(page.getByRole('alert')).toHaveCount(0)
     await expect(noteInput(page)).toHaveValue('')
   })
+
+  test('@TAN-24 text typed while a save runs is kept', async ({ page }) => {
+    await openSession(page, running())
+    await holdNotesWrites(page)
+
+    await noteInput(page).fill('first')
+    await noteInput(page).press('Enter')
+    await noteInput(page).press('End')
+    await page.keyboard.type(' next')
+    await releaseNotesWrites(page)
+
+    await expect.poll(() => storedTexts(page)).toEqual(['first'])
+    await expect(noteInput(page)).toHaveValue('next')
+  })
+
+  test('@TAN-24 findings that cannot be read say so', async ({ page }) => {
+    // Only reads of the notes store fail: the session and its time still load.
+    await page.addInitScript(() => {
+      const original = Object.getOwnPropertyDescriptor(IDBIndex.prototype, 'getAll')
+      const read = original?.value as (this: IDBIndex, ...args: unknown[]) => IDBRequest
+      Object.defineProperty(IDBIndex.prototype, 'getAll', {
+        configurable: true,
+        writable: true,
+        value: function getAll(this: IDBIndex, ...args: unknown[]) {
+          if (this.objectStore.name === 'notes') {
+            throw new DOMException('The findings could not be read', 'UnknownError')
+          }
+          return read.apply(this, args)
+        },
+      })
+    })
+    await openSession(page, running([{ tag: 'note', text: 'Stored', createdAt: T - MINUTE }]))
+
+    await expect(page.getByRole('alert')).toHaveText(
+      'The findings could not be loaded. Reload the page to try again.',
+    )
+  })
+})
+
+test.describe('Holding N', () => {
+  test('@TAN-24 holding N down does not type into the note input', async ({ page }) => {
+    await openSession(page, running())
+    await blurAll(page)
+
+    // A second keydown of a key already down is sent with repeat set.
+    await page.keyboard.down('n')
+    await page.keyboard.down('n')
+    await page.keyboard.down('n')
+    await page.keyboard.up('n')
+
+    await expect(noteInput(page)).toBeFocused()
+    await expect(noteInput(page)).toHaveValue('')
+  })
 })
 
 test.describe('Look and focus', () => {

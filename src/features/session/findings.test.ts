@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Note, TimeSegment } from '../../data'
-import { bugNumbers, elapsedAt, formatBugNumber, isTypingTarget, matchesFilter } from './findings'
+import { elapsedAt } from '../timer/elapsed'
+import { bugNumbers, formatBugNumber, isTypingTarget, matchesFilter } from './findings'
 
 const MINUTE = 60_000
 

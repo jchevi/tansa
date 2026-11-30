@@ -109,6 +109,9 @@ Playwright (`e2e/findings.spec.ts`):
 - `@TAN-24 findings are listed by time, not by insertion order`
 - `@TAN-24 a double Enter or a double click saves the finding once`
 - `@TAN-24 a failed save says so and keeps the text`
+- `@TAN-24 text typed while a save runs is kept`
+- `@TAN-24 findings that cannot be read say so`
+- `@TAN-24 holding N down does not type into the note input`
 - `@TAN-24 selected tags and filters use the approved borders`
 - `@TAN-24 a focused tag or filter shows the focus ring`
 

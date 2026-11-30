@@ -13,6 +13,21 @@ export function elapsedMs(segments: readonly TimeSegment[], now: number): number
   return total
 }
 
+// Session time at an earlier instant: the running segments' time up to `at`, paused time
+// left out. A finding's session-relative time is derived this way from its stored createdAt
+// and the stored segments, so it needs no field of its own and a reload never changes it
+// (spec R3) [TAN-24]. Unlike elapsedMs, a segment that starts after `at` counts nothing,
+// and a closed one counts only up to `at`.
+export function elapsedAt(segments: readonly TimeSegment[], at: number): number {
+  let total = 0
+  for (const segment of segments) {
+    if (segment.state !== 'running') continue
+    const end = Math.min(segment.endedAt ?? at, at)
+    total += Math.max(0, end - segment.startedAt)
+  }
+  return total
+}
+
 const MINUTE = 60_000
 
 // Time left before the target: the target minus the whole seconds shown as elapsed, so the
