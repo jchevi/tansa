@@ -76,6 +76,21 @@
     "end": "End session",
     "endFailed": "The session could not be ended. Try again."
   },
+  "findings": {
+    "label": "What did you see",
+    "placeholder": "What did you see?",
+    "type": "Type",
+    "show": "Show",
+    "all": "All",
+    "list": "Findings",
+    "save": "Save finding",
+    "none": "No findings with this tag.",
+    "saveFailed": "The finding could not be saved. Try again.",
+    "loadFailed": "The findings could not be loaded. Reload the page to try again.",
+    "relativeTime": "+{{time}}",
+    "bugNumber": "BUG-{{number}}",
+    "hint": "<0>N</0> write · <1>Enter</1> save"
+  },
   "debrief": {
     "comingSoon": "The {{proof}} debrief is coming soon. Your session is saved.",
     "backHome": "Back to Home"

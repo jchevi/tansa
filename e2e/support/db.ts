@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
 import { DB_NAME } from '../../src/data/names.ts'
-import type { Session, TimeSegment } from '../../src/data/types.ts'
+import type { Note, Session, TimeSegment } from '../../src/data/types.ts'
 
-type StoreName = 'sessions' | 'timeSegments'
+type StoreName = 'sessions' | 'timeSegments' | 'notes'
 
 // Reads a whole store straight from IndexedDB, so a test checks what was stored, not what
 // the screen shows [TAN-18].
@@ -39,3 +39,5 @@ async function readStore<T>(page: Page, store: StoreName): Promise<T[]> {
 export const readSessions = (page: Page) => readStore<Session>(page, 'sessions')
 
 export const readTimeSegments = (page: Page) => readStore<TimeSegment>(page, 'timeSegments')
+
+export const readNotes = (page: Page) => readStore<Note>(page, 'notes')

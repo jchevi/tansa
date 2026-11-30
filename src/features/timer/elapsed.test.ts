@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TimeSegment } from '../../data'
-import { elapsedMs, formatElapsed, remainingMs, ringProgress } from './elapsed'
+import { elapsedAt, elapsedMs, formatElapsed, remainingMs, ringProgress } from './elapsed'
 
 const SECOND = 1_000
 
@@ -99,5 +99,28 @@ describe('formatElapsed', () => {
     [63 * MINUTE, '63:00'],
   ])('@TAN-17 %i ms reads %s', (ms, text) => {
     expect(formatElapsed(ms)).toBe(text)
+  })
+})
+
+describe('elapsedAt', () => {
+  it('@TAN-24 counts running time up to the instant, leaving out paused time', () => {
+    const segments = [
+      segment('running', 0, 10 * MINUTE),
+      segment('paused', 10 * MINUTE, 15 * MINUTE),
+      segment('running', 15 * MINUTE),
+    ]
+
+    expect(elapsedAt(segments, 17.5 * MINUTE)).toBe(12.5 * MINUTE)
+  })
+
+  it('@TAN-24 ignores segments that start after the instant', () => {
+    const segments = [segment('running', 0, 5 * MINUTE), segment('running', 8 * MINUTE)]
+
+    expect(elapsedAt(segments, 3 * MINUTE)).toBe(3 * MINUTE)
+    expect(elapsedAt(segments, 6 * MINUTE)).toBe(5 * MINUTE)
+  })
+
+  it('@TAN-24 counts a closed segment only up to the instant inside it', () => {
+    expect(elapsedAt([segment('running', 0, 10 * MINUTE)], 4 * MINUTE)).toBe(4 * MINUTE)
   })
 })

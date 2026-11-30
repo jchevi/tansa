@@ -29,9 +29,13 @@
   --color-note-bg: #e2e2d9;
   --color-bug-bg: #f7dccf;
   --color-issue-bg: #f5e8cf;
+  /* The selected Issue pill's border: --color-issue is 2.13:1 on card, this is 4.49 [TAN-24]. */
+  --color-issue-strong: #9a6a14;
 
   /* Shadows. Built from color tokens with color-mix(), so a theme only changes the colors. */
   --shadow-menu: 0 16px 40px color-mix(in srgb, var(--color-ink) 10%, transparent);
+  /* The finding composer, fixed at the bottom of the Session screen [TAN-24]. */
+  --shadow-composer: 0 12px 32px color-mix(in srgb, var(--color-ink) 10%, transparent);
 
   /* Fonts */
   --font-display: 'Zen Maru Gothic', system-ui, sans-serif;
