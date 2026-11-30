@@ -394,7 +394,10 @@ describe('workflow docs', () => {
       expect(register()).not.toContain('quotes it in a Mockup check')
       const timer = rows()
         .map(cells)
-        .find(([date, ticket, , , built]) => date === '2026-11-23' && ticket === 'TAN-21' && built?.includes('every screen'))
+        .find(
+          ([date, ticket, , , built]) =>
+            date === '2026-11-23' && ticket === 'TAN-21' && built?.includes('every screen'),
+        )
       expect(timer?.[3]).toContain('End session →')
       expect(timer?.[3]).toContain('no timer pill in the header')
     })
@@ -444,7 +447,9 @@ describe('workflow docs', () => {
       const row = processRow('TAN-92', '2026-11-28', undefined, 'MCP')
       expect(row).toBeDefined()
       for (const text of ['History', 'Figma', 'TAN-93']) expect(row).toContain(text)
-      expect(row?.includes('adopt') === true || row?.includes('`docs/mockups/`') === true).toBe(true)
+      expect(row?.includes('adopt') === true || row?.includes('`docs/mockups/`') === true).toBe(
+        true,
+      )
       expect(row).not.toContain('fixed in its PR')
       const why = row?.split(' | ').at(-1) ?? ''
       expect(why.replace(/\|\s*$/, '').trim()).not.toBe('')
@@ -536,16 +541,23 @@ describe('workflow docs', () => {
       })
 
       it('@TAN-92 each PNG height matches the README', () => {
-        const sentence =
-          /(\d+) tall, or the full page when the screen is taller \(([^)]+)\)/.exec(readme())
-        expect(sentence, 'README: "<n> tall, or the full page when the screen is taller (…)"').not.toBeNull()
+        const sentence = /(\d+) tall, or the full page when the screen is taller \(([^)]+)\)/.exec(
+          readme(),
+        )
+        expect(
+          sentence,
+          'README: "<n> tall, or the full page when the screen is taller (…)"',
+        ).not.toBeNull()
         const fallback = Number(sentence?.[1])
         const exceptions = (sentence?.[2] ?? '').split(', ').map((pair) => {
           const [, name = '', height = ''] = /^(.+) (\d+)$/.exec(pair) ?? []
           return { prefix: name.toLowerCase().replaceAll(' ', '-'), height: Number(height) }
         })
         for (const { prefix } of exceptions) {
-          expect(states.some((s) => s.startsWith(prefix)), `exception ${prefix}`).toBe(true)
+          expect(
+            states.some((s) => s.startsWith(prefix)),
+            `exception ${prefix}`,
+          ).toBe(true)
         }
         for (const state of states) {
           const exception = exceptions.find(({ prefix }) => state.startsWith(prefix))
@@ -556,7 +568,9 @@ describe('workflow docs', () => {
       })
 
       it('@TAN-92 the README says departures are listed only in the register', () => {
-        expect(readme()).toContain('listed only in the Mockup departures table of `docs/decisions.md`')
+        expect(readme()).toContain(
+          'listed only in the Mockup departures table of `docs/decisions.md`',
+        )
       })
 
       it('@TAN-92 the README renders the screenshots in the canvas environment', () => {
