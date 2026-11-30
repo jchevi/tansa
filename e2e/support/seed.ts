@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test'
 import { DB_NAME } from '../../src/data/names.ts'
-import type { Session, SessionStatus, TimeSegment, TimeSegmentState } from '../../src/data/types.ts'
+import type {
+  Note,
+  NoteTag,
+  Session,
+  SessionStatus,
+  TimeSegment,
+  TimeSegmentState,
+} from '../../src/data/types.ts'
 
 export interface SeedSegment {
   state: TimeSegmentState
@@ -15,6 +22,14 @@ export interface SeedSession {
   segments: SeedSegment[]
   // Defaults to 60, R1's default [TAN-21].
   targetMinutes?: number
+  // Findings stored with the session, in any order [TAN-24].
+  notes?: SeedNote[]
+}
+
+export interface SeedNote {
+  tag: NoteTag
+  text: string
+  createdAt: number
 }
 
 // Writes a session and its time segments straight into IndexedDB, the way the data layer
@@ -46,9 +61,16 @@ export async function seedSession(page: Page, input: SeedSession): Promise<void>
         sessionId: session.id,
         ...segment,
       }))
-      const tx = db.transaction(['sessions', 'timeSegments'], 'readwrite')
+      const notes: Note[] = (seed.notes ?? []).map((note) => ({
+        id: crypto.randomUUID(),
+        sessionId: session.id,
+        attachments: [],
+        ...note,
+      }))
+      const tx = db.transaction(['sessions', 'timeSegments', 'notes'], 'readwrite')
       tx.objectStore('sessions').add(session)
       for (const segment of segments) tx.objectStore('timeSegments').add(segment)
+      for (const note of notes) tx.objectStore('notes').add(note)
       await new Promise<void>((resolve, reject) => {
         tx.oncomplete = () => {
           resolve()
