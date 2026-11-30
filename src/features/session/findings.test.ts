@@ -1,21 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Note, TimeSegment } from '../../data'
-import { elapsedAt } from '../timer/elapsed'
+import type { Note } from '../../data'
 import { bugNumbers, formatBugNumber, isTypingTarget, matchesFilter } from './findings'
-
-const MINUTE = 60_000
-
-const segment = (
-  state: TimeSegment['state'],
-  startedAt: number,
-  endedAt?: number,
-): TimeSegment => ({
-  id: crypto.randomUUID(),
-  sessionId: 's1',
-  state,
-  startedAt,
-  ...(endedAt === undefined ? {} : { endedAt }),
-})
 
 const note = (tag: Note['tag'], createdAt: number, sessionId = 's1'): Note => ({
   id: crypto.randomUUID(),
@@ -24,29 +9,6 @@ const note = (tag: Note['tag'], createdAt: number, sessionId = 's1'): Note => ({
   text: `${tag} at ${String(createdAt)}`,
   createdAt,
   attachments: [],
-})
-
-describe('elapsedAt', () => {
-  it('@TAN-24 counts running time up to the instant, leaving out paused time', () => {
-    const segments = [
-      segment('running', 0, 10 * MINUTE),
-      segment('paused', 10 * MINUTE, 15 * MINUTE),
-      segment('running', 15 * MINUTE),
-    ]
-
-    expect(elapsedAt(segments, 17.5 * MINUTE)).toBe(12.5 * MINUTE)
-  })
-
-  it('@TAN-24 ignores segments that start after the instant', () => {
-    const segments = [segment('running', 0, 5 * MINUTE), segment('running', 8 * MINUTE)]
-
-    expect(elapsedAt(segments, 3 * MINUTE)).toBe(3 * MINUTE)
-    expect(elapsedAt(segments, 6 * MINUTE)).toBe(5 * MINUTE)
-  })
-
-  it('@TAN-24 counts a closed segment only up to the instant inside it', () => {
-    expect(elapsedAt([segment('running', 0, 10 * MINUTE)], 4 * MINUTE)).toBe(4 * MINUTE)
-  })
 })
 
 describe('bugNumbers', () => {

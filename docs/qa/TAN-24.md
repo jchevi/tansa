@@ -38,6 +38,7 @@ This is the prep sheet for the exploratory session on the PR preview (QA column)
 - **The sticky note input** covers the list while you scroll. At the end of the page the last finding must sit above it.
 - **Long or unbroken text** (the very long row below) must wrap inside the column, never scroll sideways.
 - **Pasted text** keeps its line breaks and indentation (`pre-wrap`).
+- **Typing while a save runs.** Text added at the end stays in the input after the save. If you edit the start of the text while it saves (rare: saves take milliseconds), the whole text stays, including the part already saved, and the next Enter saves a near-duplicate. Known; report it as an Issue if it happens.
 - **IME input** (Japanese with the Windows IME): Enter that confirms a word must not save the note.
 - **Reload mid-typing.** Unsaved text is lost on reload; that is expected in v0.1 (no drafts). Saved findings must all come back, in order, with the same times.
 - **Pause** does not exist yet (TAN-22). The times are `+MM:SS` of session time.
@@ -115,4 +116,4 @@ Playwright (`e2e/findings.spec.ts`):
 - `@TAN-24 selected tags and filters use the approved borders`
 - `@TAN-24 a focused tag or filter shows the focus ring`
 
-Vitest (`src/features/session/findings.test.ts`): session time at an instant, BUG numbers per session, the filter match and which elements count as typing targets.
+Vitest: session time at an instant (`src/features/timer/elapsed.test.ts`); BUG numbers per session, the filter match and which elements count as typing targets (`src/features/session/findings.test.ts`).
