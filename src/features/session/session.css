@@ -117,3 +117,257 @@
   font-size: 22px;
   font-weight: 700;
 }
+
+/* Findings [TAN-24]: the list and filter under the context, then the composer stuck to the
+   bottom. Sizes are the mockup's (session.dc.html) unless docs/decisions.md says
+   otherwise: the pills (64 x 30, no dot), the composer's muted outline and the filter. */
+.findings {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 8px;
+}
+
+.finding-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A legend does not take part in the fieldset's flex row; floating it does. */
+.finding-filter-legend {
+  float: left;
+  margin-right: 4px;
+  padding: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.finding-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finding {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.finding-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  margin-top: 2px;
+  border-radius: 14px 14px 14px 3px;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.finding-tag-note {
+  background: var(--color-note-bg);
+}
+
+.finding-tag-bug {
+  background: var(--color-bug-bg);
+}
+
+.finding-tag-issue {
+  background: var(--color-issue-bg);
+}
+
+.finding-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.finding-text {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 16px;
+  line-height: 1.65;
+  /* Keep typed line breaks and indentation; wrap long unbroken words. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.finding-bubble {
+  padding: 12px 16px;
+  border-radius: 20px 20px 20px 4px;
+  background: color-mix(in srgb, var(--color-bug) 12%, transparent);
+}
+
+.finding-meta {
+  margin: 0;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.finding-none {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+/* A tag or filter pill: a label drawn as the pill, with its radio transparent over it
+   (as Duration, TAN-20). Fixed size with border-box, so the 2 px border and bold text of
+   the selected pill never change its size. */
+.finding-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 30px;
+  border: 1px solid var(--color-hair);
+  border-radius: 15px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.finding-pill:has(:checked) {
+  border-width: 2px;
+  font-weight: 700;
+}
+
+.finding-pill-note:has(:checked) {
+  border-color: var(--color-note);
+  background: color-mix(in srgb, var(--color-note) 18%, transparent);
+}
+
+.finding-pill-bug:has(:checked) {
+  border-color: var(--color-bug);
+  background: color-mix(in srgb, var(--color-bug) 18%, transparent);
+}
+
+/* On the page, --color-bug is 2.83:1: the filter uses the darker orange. */
+.finding-pill-on-page.finding-pill-bug:has(:checked) {
+  border-color: var(--color-accent-strong);
+}
+
+.finding-pill-issue:has(:checked) {
+  border-color: var(--color-issue-strong);
+  background: color-mix(in srgb, var(--color-issue) 18%, transparent);
+}
+
+.finding-pill-all:has(:checked) {
+  border-color: var(--color-muted);
+  background: var(--color-surface);
+}
+
+.finding-pill:has(:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.finding-pill-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* 820 px in the mockup, 40 px wider than the column, centered on it; never wider than
+   the window. */
+.finding-composer {
+  position: sticky;
+  bottom: 20px;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: calc(100% + 40px);
+  max-width: calc(100vw - 32px);
+  margin-top: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-muted);
+  border-radius: 28px 28px 28px 6px;
+  background: var(--color-card);
+  box-shadow: var(--shadow-composer);
+}
+
+.finding-input {
+  padding: 4px 6px;
+  border: none;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.55;
+  resize: none;
+}
+
+.finding-input::placeholder {
+  color: var(--color-muted);
+}
+
+.finding-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.finding-tags {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.finding-hint {
+  margin-left: auto;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.finding-hint kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--color-hair);
+  border-radius: 4px;
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.finding-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 22px 22px 22px 6px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  cursor: pointer;
+}
+
+.finding-error {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 13px;
+}

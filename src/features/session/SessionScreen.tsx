@@ -1,11 +1,16 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Session } from '../../data'
+import { useDb } from '../shell/db-context'
 import type { SessionInProgress } from '../shell/useSessionInProgress'
+import { FindingComposer } from './FindingComposer'
+import { FindingList } from './FindingList'
+import { useFindings } from './useFindings'
 import './session.css'
 
-// The Session screen: its charter and context, read from storage [TAN-18, TAN-19]. The
-// timer and End session live in the header (Navigation) [TAN-21].
+// The Session screen: its charter and context, read from storage [TAN-18, TAN-19], then
+// the findings and the note input [TAN-24]. The timer and End session live in the header
+// (Navigation) [TAN-21].
 export function SessionScreen({ inProgress }: { inProgress: SessionInProgress | null }) {
   const { t } = useTranslation()
   const headingId = useId()
@@ -29,7 +34,20 @@ export function SessionScreen({ inProgress }: { inProgress: SessionInProgress | 
         </section>
       )}
       {inProgress && <ContextDetails session={inProgress.session} />}
+      {inProgress && <SessionFindings inProgress={inProgress} />}
     </main>
+  )
+}
+
+// The findings list and the composer under the charter [TAN-24].
+function SessionFindings({ inProgress }: { inProgress: SessionInProgress }) {
+  const db = useDb()
+  const { notes, reload } = useFindings(db, inProgress.session.id)
+  return (
+    <>
+      <FindingList notes={notes} segments={inProgress.segments} />
+      <FindingComposer db={db} sessionId={inProgress.session.id} onSaved={reload} />
+    </>
   )
 }
 

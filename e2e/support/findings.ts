@@ -13,7 +13,9 @@ export const tagRadio = (page: Page, name: 'Note' | 'Bug' | 'Issue') =>
 
 // The pill is the label that wraps the transparent radio: it carries the border and ring.
 export const tagPill = (page: Page, name: 'Note' | 'Bug' | 'Issue') =>
-  tagGroup(page).locator('label', { has: tagRadio(page, name) })
+  tagGroup(page)
+    .locator('label')
+    .filter({ has: page.getByRole('radio', { name, exact: true }) })
 
 export const filterGroup = (page: Page) => page.getByRole('group', { name: 'Show', exact: true })
 
@@ -21,7 +23,9 @@ export const filterRadio = (page: Page, name: 'All' | 'Note' | 'Bug' | 'Issue') 
   filterGroup(page).getByRole('radio', { name, exact: true })
 
 export const filterPill = (page: Page, name: 'All' | 'Note' | 'Bug' | 'Issue') =>
-  filterGroup(page).locator('label', { has: filterRadio(page, name) })
+  filterGroup(page)
+    .locator('label')
+    .filter({ has: page.getByRole('radio', { name, exact: true }) })
 
 export const saveButton = (page: Page) =>
   page.getByRole('button', { name: 'Save finding', exact: true })

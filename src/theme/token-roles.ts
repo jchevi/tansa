@@ -30,15 +30,19 @@ export const nonTextPairs: readonly Pair[] = [
   ['--color-muted', '--color-card'],
   // The ensō ring's arc carries the session's progress [TAN-21].
   ['--color-accent-strong', '--color-card'],
+  // The border of a selected tag pill: Note, Bug and Issue on the composer card, and on
+  // the page for the filter, where Bug uses --color-accent-strong because --color-bug is
+  // 2.83:1 on bg [TAN-24].
+  ['--color-note', '--color-card'],
+  ['--color-bug', '--color-card'],
+  ['--color-issue-strong', '--color-card'],
+  ['--color-note', '--color-bg'],
+  ['--color-accent-strong', '--color-bg'],
+  ['--color-issue-strong', '--color-bg'],
 ]
 
 // Never text, and never the only way to tell things apart: buttons carry text, tags and
 // status carry a label. --color-hair only outlines cards: an input's boundary is its
-// --color-muted border, checked above [TAN-18].
-export const decorative: readonly string[] = [
-  '--color-hair',
-  '--color-accent',
-  '--color-note',
-  '--color-bug',
-  '--color-issue',
-]
+// --color-muted border, checked above [TAN-18]. --color-issue is too light for a border
+// (2.13:1 on card): the selected Issue pill uses --color-issue-strong [TAN-24].
+export const decorative: readonly string[] = ['--color-hair', '--color-accent', '--color-issue']
